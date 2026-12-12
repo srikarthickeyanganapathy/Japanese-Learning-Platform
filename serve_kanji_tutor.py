@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import tempfile
 from urllib.error import HTTPError, URLError
@@ -18,6 +19,8 @@ MASTER = ROOT / "JLPT N5 · N4 · N3 Kanji Master — 613 Kanji Interactive Suit
 MODEL_NAME = "Qwen3-4B-Instruct-2507"
 MODEL_API = "http://127.0.0.1:1234/v1"
 MAX_REQUEST = 80_000
+DEFAULT_PORTS = range(8765, 8770)
+LAUNCHER_NAME = "JLPT Kanji Master"
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -139,6 +142,8 @@ class LocalSite(BaseHTTPRequestHandler):
         if not self.permitted_host():
             return self.reply(403, {"error": "Open the launcher URL on this computer."})
         path = urlsplit(self.path).path
+        if path == "/api/launcher":
+            return self.reply(200, {"app": LAUNCHER_NAME})
         if path == "/api/tutor":
             try:
                 model = selected_model()
@@ -197,15 +202,50 @@ class LocalSite(BaseHTTPRequestHandler):
         self.reply(200, {"model": model, "answer": answer})
 
 
+class LoopbackServer(ThreadingHTTPServer):
+    allow_reuse_address = False
+    allow_reuse_port = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def find_launcher(ports):
+    for port in ports:
+        try:
+            server = LoopbackServer(("127.0.0.1", port), LocalSite)
+        except OSError:
+            try:
+                with opener.open(f"http://127.0.0.1:{port}/api/launcher", timeout=1) as response:
+                    if json.load(response).get("app") == LAUNCHER_NAME:
+                        return None, port
+            except (OSError, URLError, ValueError, AttributeError):
+                continue
+        else:
+            server.authority = f"127.0.0.1:{server.server_port}"
+            return server, server.server_port
+    raise OSError("No JLPT launcher port is available. Try --port 8770.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, help="Use one specific port. Defaults to the first usable port from 8765 to 8769.")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--reuse-model", action="store_true", help="Use an already running model server.")
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), LocalSite) as server, start_model(args.reuse_model):
-        server.authority = f"127.0.0.1:{server.server_port}"
-        url = f"http://{server.authority}/#guided"
+    try:
+        server, port = find_launcher((args.port,) if args.port is not None else DEFAULT_PORTS)
+    except OSError as error:
+        parser.exit(1, f"{error}\n")
+    url = f"http://127.0.0.1:{port}/#tutor"
+    if server is None:
+        print(f"JLPT Kanji Master is already open: {url}", flush=True)
+        if not args.no_browser:
+            webbrowser.open(url)
+        return
+    with server, start_model(args.reuse_model):
         print(f"JLPT Kanji Master: {url}", flush=True)
         if not args.no_browser:
             webbrowser.open(url)

@@ -24,17 +24,17 @@ The tutor uses an OpenAI-compatible chat server at `http://127.0.0.1:1234/v1`. U
 2. From the repository folder, launch the suite.
    - On Windows, double-click [Start JLPT Tutor.cmd](Start%20JLPT%20Tutor.cmd) or run `python -B serve_kanji_tutor.py --reuse-model`.
    - On macOS or Linux, run `python3 -B serve_kanji_tutor.py --reuse-model`.
-3. Open [the local study suite](http://127.0.0.1:8765/#guided) if the browser does not open automatically. Select **Local AI tutor** in **Guided Study**, then choose **Check connection** if the model is still starting.
+3. The launcher opens the local study suite with the tutor panel visible. If the browser does not open automatically, paste the full address printed by the launcher into your browser. Choose **Check connection** if the model is still starting.
 
 The Windows launcher can also start an existing **Qwen3-4B-Instruct-2507 Q4_K_M** installation when it finds that model and the supported LM Studio Vulkan backend under `~/.lmstudio`. If you use a different model, start its server first.
 
-Ask a general study question or choose **Ask about this kanji** in a lesson or **Ask about this question** during answer review. The tutor includes relevant study entries with the prompt and lists them under **Study sources**. Chat history stays in the browser. The tutor sends the question, recent turns, and relevant study material to your local model server.
+Ask a general study question or choose **Ask about this kanji** in a lesson or **Ask about this question** during answer review. The tutor opens in a right-side panel on desktop and fills the screen on phones. Use **History** to search saved conversations and **New chat** to start fresh. The tutor includes relevant study entries with the prompt and lists them under **Study sources**. Chat history stays in the browser. The tutor sends the question, recent turns, and relevant study material to your local model server.
 
 | Configuration | When to use it |
 | --- | --- |
 | `JLPT_LOCAL_MODEL_ID` | Select a specific chat model by its ID as reported by your server. The launcher otherwise prefers Qwen3-4B-Instruct-2507 when available, then picks an available chat model. |
 | `JLPT_LOCAL_MODEL_KEY` | Supply a bearer token if your model server requires one. Set it in your local shell before launching. |
-| `--port 8766` | Serve the study suite on another port if `8765` is busy. The model server still uses `1234`. |
+| `--port 8766` | Serve the study suite on a fixed port. The launcher normally starts at `8765` and tries another port when needed. The model server still uses `1234`. |
 | `--no-browser` | Start the study server and open the printed URL yourself. |
 
 The study server listens on `127.0.0.1`. If you publish the HTML on a static site, visitors can use the study features there and run the launcher on their own computer to use the tutor. Keep the launcher running while you use the local URL.
