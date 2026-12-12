@@ -1,0 +1,25 @@
+# Local source materials and earlier study builds
+/JLPT Kanji Master — Original Backup.html
+/JLPT Kanji Study.html
+/JLPT_N5_Complete_Study_Guide.md
+/JLPT_N5_Kanji_List.csv
+/JLPT_N5_Vocab_800Words.md
+/jlpt_n5_breakdown.png
+/minna_no_nihongo_not_kanji.pdf
+
+# Local build inputs already embedded in the study suite
+/build_japanese_audio.py
+/build_study.py
+/upgrade_kanji_master.py
+/script.py
+/kanji-master-*.js
+/kanji-master*.css
+/study-*
+
+# Model files, private settings, and generated files
+/.env
+/.env.*
+*.gguf
+*.safetensors
+*.log
+__pycache__/
